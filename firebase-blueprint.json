@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "Company profile, workspace preferences, targets, and theme/mode settings for an authenticated BizConsult AI user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "companyName": { "type": "string", "description": "Business or company name" },
+        "industry": { "type": "string", "description": "Industry sector" },
+        "businessScale": { "type": "string", "enum": ["UMKM", "MENENGAH", "KORPORAT"], "description": "Business size scale" },
+        "currencyCode": { "type": "string", "enum": ["IDR", "USD", "SGD", "EUR"], "description": "Display currency code" },
+        "activeMode": { "type": "string", "enum": ["FULL", "UMKM"], "description": "Active workspace mode" },
+        "monthlyRevenueTarget": { "type": "number", "description": "Monthly revenue target" },
+        "monthlyProfitTarget": { "type": "number", "description": "Monthly net profit target" },
+        "darkMode": { "type": "boolean", "description": "Dark mode toggle" },
+        "reducedMotion": { "type": "boolean", "description": "Reduced motion accessibility preference" },
+        "demoDataActive": { "type": "boolean", "description": "Whether labeled demo data is currently loaded" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": ["userId", "companyName", "industry", "businessScale", "currencyCode", "activeMode", "monthlyRevenueTarget", "monthlyProfitTarget", "darkMode", "reducedMotion", "demoDataActive", "createdAt", "updatedAt"]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Classified business financial record distinguishing revenue, COGS, operating expenses, capital, assets, liabilities, receivables, and payables.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["REVENUE", "COGS", "OPEX", "CAPITAL", "ASSET", "LIABILITY", "RECEIVABLE", "PAYABLE"] },
+        "category": { "type": "string" },
+        "cashFlowCategory": { "type": "string", "enum": ["OPERATING", "INVESTING", "FINANCING", "NON_CASH"] },
+        "amount": { "type": "number" },
+        "dateEpochMs": { "type": "integer" },
+        "productName": { "type": "string" },
+        "counterparty": { "type": "string" },
+        "notes": { "type": "string" },
+        "settled": { "type": "boolean" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "type", "category", "cashFlowCategory", "amount", "dateEpochMs", "settled", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Product inventory item for UMKM and retail margin, HPP, and low-stock monitoring.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
+        "category": { "type": "string" },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "stockQty": { "type": "integer" },
+        "minStockAlert": { "type": "integer" },
+        "monthlyUnitsSold": { "type": "integer" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "sku", "category", "costPrice", "sellingPrice", "stockQty", "minStockAlert", "monthlyUnitsSold", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "BusinessDocument": {
+      "title": "BusinessDocument",
+      "description": "Uploaded and analyzed business document metadata, extracted data preview, anomalies, source citations, and structured AI report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileFormat": { "type": "string", "enum": ["XLSX", "XLS", "CSV", "PDF", "DOCX", "DOC", "PPTX", "TXT", "IMAGE"] },
+        "fileSizeBytes": { "type": "integer" },
+        "documentCategory": { "type": "string" },
+        "sheetOrPageCount": { "type": "integer" },
+        "rowOrParagraphCount": { "type": "integer" },
+        "extractedPreview": { "type": "string" },
+        "qualitySummary": { "type": "string" },
+        "anomalySummary": { "type": "string" },
+        "executiveSummary": { "type": "string" },
+        "analysisReport": { "type": "string" },
+        "sourceCitations": { "type": "string" },
+        "status": { "type": "string", "enum": ["PROCESSING", "COMPLETED", "PARTIAL", "ERROR"] },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileName", "fileFormat", "fileSizeBytes", "documentCategory", "sheetOrPageCount", "rowOrParagraphCount", "extractedPreview", "qualitySummary", "anomalySummary", "executiveSummary", "analysisReport", "sourceCitations", "status", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "ActionPlanItem": {
+      "title": "ActionPlanItem",
+      "description": "Actionable business recommendation converted into a tracked task with owner, deadline, progress, and before/after KPI evaluation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priority": { "type": "string", "enum": ["TINGGI", "SEDANG", "RENDAH"] },
+        "ownerName": { "type": "string" },
+        "deadlineEpochMs": { "type": "integer" },
+        "estimatedCost": { "type": "number" },
+        "successTarget": { "type": "string" },
+        "status": { "type": "string", "enum": ["BELUM_MULAI", "BERJALAN", "SELESAI", "TERTUNDA"] },
+        "progressPercent": { "type": "integer" },
+        "evaluationNotes": { "type": "string" },
+        "baselineRevenue": { "type": "number" },
+        "baselineMargin": { "type": "number" },
+        "postRevenue": { "type": "number" },
+        "postMargin": { "type": "number" },
+        "sourceModule": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "priority", "ownerName", "deadlineEpochMs", "estimatedCost", "successTarget", "status", "progressPercent", "evaluationNotes", "baselineRevenue", "baselineMargin", "postRevenue", "postMargin", "sourceModule", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "BusinessAnalysisRecord": {
+      "title": "BusinessAnalysisRecord",
+      "description": "Saved professional business framework analysis (SWOT, PESTEL, Porter, Fishbone, 5 Whys, Pareto, BMC, etc.).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "method": { "type": "string" },
+        "title": { "type": "string" },
+        "problemContext": { "type": "string" },
+        "evidenceSummary": { "type": "string" },
+        "fullAnalysis": { "type": "string" },
+        "recommendations": { "type": "string" },
+        "limitations": { "type": "string" },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "method", "title", "problemContext", "evidenceSummary", "fullAnalysis", "recommendations", "limitations", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "Saved AI Consultant conversation session with active persona and referenced document context.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "persona": { "type": "string" },
+        "attachedDocNames": { "type": "array" },
+        "messagesSummary": { "type": "string" },
+        "saved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "persona", "attachedDocNames", "messagesSummary", "saved", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Workspace team member directory entry managed in Settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "roleTitle": { "type": "string" },
+        "department": { "type": "string" },
+        "accessLevel": { "type": "string", "enum": ["OWNER", "MANAGER", "ANALYST", "VIEWER"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "roleTitle", "department", "accessLevel", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Append-only workspace activity audit trail entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "module": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "module", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProfile" },
+      "description": "Authenticated user's company profile and workspace settings."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/FinancialTransaction" },
+      "description": "User-scoped financial transactions."
+    },
+    "/users/{userId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "User-scoped UMKM and retail inventory records."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/BusinessDocument" },
+      "description": "User-scoped analyzed business documents."
+    },
+    "/users/{userId}/actionPlans/{planId}": {
+      "schema": { "$ref": "#/entities/ActionPlanItem" },
+      "description": "User-scoped strategic action plans and implementation tracking."
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/BusinessAnalysisRecord" },
+      "description": "User-scoped business framework analysis records."
+    },
+    "/users/{userId}/chatSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "User-scoped AI consultant chat sessions."
+    },
+    "/users/{userId}/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "User-scoped workspace team directory."
+    },
+    "/users/{userId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "User-scoped workspace activity audit logs."
+    }
+  }
+}

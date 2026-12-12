@@ -1,0 +1,480 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidNumber(v) {
+      return v is int || v is float;
+    }
+
+    function isValidNonNegativeNumber(v) {
+      return isValidNumber(v) && v >= 0;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // 1. WorkspaceProfile validation
+    function isValidWorkspaceProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+             data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80 &&
+             data.businessScale in ['UMKM', 'MENENGAH', 'KORPORAT'] &&
+             data.currencyCode in ['IDR', 'USD', 'SGD', 'EUR'] &&
+             data.activeMode in ['FULL', 'UMKM'] &&
+             isValidNonNegativeNumber(data.monthlyRevenueTarget) &&
+             isValidNonNegativeNumber(data.monthlyProfitTarget) &&
+             data.darkMode is bool &&
+             data.reducedMotion is bool &&
+             data.demoDataActive is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 2. FinancialTransaction validation
+    function isValidFinancialTransaction(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.type in ['REVENUE', 'COGS', 'OPEX', 'CAPITAL', 'ASSET', 'LIABILITY', 'RECEIVABLE', 'PAYABLE'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.cashFlowCategory in ['OPERATING', 'INVESTING', 'FINANCING', 'NON_CASH'] &&
+             isValidNonNegativeNumber(data.amount) &&
+             data.dateEpochMs is int && data.dateEpochMs >= 0 &&
+             isOptionalString(data, 'productName', 120) &&
+             isOptionalString(data, 'counterparty', 120) &&
+             isOptionalString(data, 'notes', 500) &&
+             data.settled is bool &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 3. InventoryItem validation
+    function isValidInventoryItem(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 60 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             isValidNonNegativeNumber(data.costPrice) &&
+             isValidNonNegativeNumber(data.sellingPrice) &&
+             data.stockQty is int && data.stockQty >= 0 &&
+             data.minStockAlert is int && data.minStockAlert >= 0 &&
+             data.monthlyUnitsSold is int && data.monthlyUnitsSold >= 0 &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. BusinessDocument validation
+    function isValidBusinessDocument(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+             data.fileFormat in ['XLSX', 'XLS', 'CSV', 'PDF', 'DOCX', 'DOC', 'PPTX', 'TXT', 'IMAGE'] &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 &&
+             data.documentCategory is string && data.documentCategory.size() >= 1 && data.documentCategory.size() <= 80 &&
+             data.sheetOrPageCount is int && data.sheetOrPageCount >= 0 &&
+             data.rowOrParagraphCount is int && data.rowOrParagraphCount >= 0 &&
+             data.extractedPreview is string && data.extractedPreview.size() <= 16000 &&
+             data.qualitySummary is string && data.qualitySummary.size() <= 4000 &&
+             data.anomalySummary is string && data.anomalySummary.size() <= 4000 &&
+             data.executiveSummary is string && data.executiveSummary.size() <= 5000 &&
+             data.analysisReport is string && data.analysisReport.size() <= 28000 &&
+             data.sourceCitations is string && data.sourceCitations.size() <= 6000 &&
+             data.status in ['PROCESSING', 'COMPLETED', 'PARTIAL', 'ERROR'] &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 5. ActionPlanItem validation
+    function isValidActionPlanItem(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+             data.description is string && data.description.size() <= 2500 &&
+             data.priority in ['TINGGI', 'SEDANG', 'RENDAH'] &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+             data.deadlineEpochMs is int && data.deadlineEpochMs >= 0 &&
+             isValidNonNegativeNumber(data.estimatedCost) &&
+             data.successTarget is string && data.successTarget.size() >= 1 && data.successTarget.size() <= 300 &&
+             data.status in ['BELUM_MULAI', 'BERJALAN', 'SELESAI', 'TERTUNDA'] &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.evaluationNotes is string && data.evaluationNotes.size() <= 2500 &&
+             isValidNonNegativeNumber(data.baselineRevenue) &&
+             isValidNumber(data.baselineMargin) &&
+             isValidNonNegativeNumber(data.postRevenue) &&
+             isValidNumber(data.postMargin) &&
+             data.sourceModule is string && data.sourceModule.size() >= 1 && data.sourceModule.size() <= 80 &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 6. BusinessAnalysisRecord validation
+    function isValidBusinessAnalysisRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.method is string && data.method.size() >= 1 && data.method.size() <= 60 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+             data.problemContext is string && data.problemContext.size() <= 4000 &&
+             data.evidenceSummary is string && data.evidenceSummary.size() <= 5000 &&
+             data.fullAnalysis is string && data.fullAnalysis.size() <= 28000 &&
+             data.recommendations is string && data.recommendations.size() <= 6000 &&
+             data.limitations is string && data.limitations.size() <= 2500 &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 7. ChatSession validation
+    function isValidChatSession(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.persona is string && data.persona.size() >= 1 && data.persona.size() <= 60 &&
+             data.attachedDocNames is list && data.attachedDocNames.size() <= 20 &&
+             (data.attachedDocNames.size() == 0 || data.attachedDocNames[0] is string) &&
+             data.messagesSummary is string && data.messagesSummary.size() <= 32000 &&
+             data.saved is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 8. TeamMember validation
+    function isValidTeamMember(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 80 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+             data.accessLevel in ['OWNER', 'MANAGER', 'ANALYST', 'VIEWER'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 9. ActivityLog validation
+    function isValidActivityLog(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 120 &&
+             data.module is string && data.module.size() >= 1 && data.module.size() <= 60 &&
+             data.details is string && data.details.size() <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // User root document (WorkspaceProfile)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'companyName', 'industry', 'businessScale', 'currencyCode',
+                         'activeMode', 'monthlyRevenueTarget', 'monthlyProfitTarget',
+                         'darkMode', 'reducedMotion', 'demoDataActive', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'companyName', 'industry', 'businessScale', 'currencyCode',
+                         'activeMode', 'monthlyRevenueTarget', 'monthlyProfitTarget',
+                         'darkMode', 'reducedMotion', 'demoDataActive', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWorkspaceProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidWorkspaceProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'companyName', 'industry', 'businessScale', 'currencyCode',
+                         'activeMode', 'monthlyRevenueTarget', 'monthlyProfitTarget',
+                         'darkMode', 'reducedMotion', 'demoDataActive', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Subcollection: transactions
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'type', 'category', 'cashFlowCategory',
+                           'amount', 'dateEpochMs', 'settled', 'demoRecord', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'type', 'category', 'cashFlowCategory',
+                           'amount', 'dateEpochMs', 'productName', 'counterparty', 'notes',
+                           'settled', 'demoRecord', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFinancialTransaction(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         isValidFinancialTransaction(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'type', 'category', 'cashFlowCategory', 'amount',
+                           'dateEpochMs', 'productName', 'counterparty', 'notes',
+                           'settled', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(transactionId);
+      }
+
+      // Subcollection: inventory
+      match /inventory/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'sku', 'category', 'costPrice', 'sellingPrice',
+                           'stockQty', 'minStockAlert', 'monthlyUnitsSold', 'demoRecord',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'sku', 'category', 'costPrice', 'sellingPrice',
+                           'stockQty', 'minStockAlert', 'monthlyUnitsSold', 'demoRecord',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInventoryItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidInventoryItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'sku', 'category', 'costPrice', 'sellingPrice',
+                           'stockQty', 'minStockAlert', 'monthlyUnitsSold', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // Subcollection: documents
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'fileName', 'fileFormat', 'fileSizeBytes', 'documentCategory',
+                           'sheetOrPageCount', 'rowOrParagraphCount', 'extractedPreview',
+                           'qualitySummary', 'anomalySummary', 'executiveSummary',
+                           'analysisReport', 'sourceCitations', 'status', 'demoRecord',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'fileName', 'fileFormat', 'fileSizeBytes', 'documentCategory',
+                           'sheetOrPageCount', 'rowOrParagraphCount', 'extractedPreview',
+                           'qualitySummary', 'anomalySummary', 'executiveSummary',
+                           'analysisReport', 'sourceCitations', 'status', 'demoRecord',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBusinessDocument(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         isValidBusinessDocument(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'documentCategory', 'extractedPreview', 'qualitySummary',
+                           'anomalySummary', 'executiveSummary', 'analysisReport',
+                           'sourceCitations', 'status', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      // Subcollection: actionPlans (with terminal state locking for completed plans)
+      match /actionPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'description', 'priority', 'ownerName',
+                           'deadlineEpochMs', 'estimatedCost', 'successTarget', 'status',
+                           'progressPercent', 'evaluationNotes', 'baselineRevenue',
+                           'baselineMargin', 'postRevenue', 'postMargin', 'sourceModule',
+                           'demoRecord', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'priority', 'ownerName',
+                           'deadlineEpochMs', 'estimatedCost', 'successTarget', 'status',
+                           'progressPercent', 'evaluationNotes', 'baselineRevenue',
+                           'baselineMargin', 'postRevenue', 'postMargin', 'sourceModule',
+                           'demoRecord', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidActionPlanItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidActionPlanItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Edit active action plan (non-terminal)
+                           (existing().status != 'SELESAI' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'title', 'description', 'priority', 'ownerName', 'deadlineEpochMs',
+                              'estimatedCost', 'successTarget', 'status', 'progressPercent',
+                              'evaluationNotes', 'postRevenue', 'postMargin', 'updatedAt'
+                            ])) ||
+                           // Action: Record post-implementation evaluation on completed plan (terminal lock on core fields)
+                           (existing().status == 'SELESAI' &&
+                            incoming().status == 'SELESAI' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'evaluationNotes', 'postRevenue', 'postMargin', 'updatedAt'
+                            ]))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      // Subcollection: analyses
+      match /analyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(analysisId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(analysisId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'method', 'title', 'problemContext', 'evidenceSummary',
+                           'fullAnalysis', 'recommendations', 'limitations', 'demoRecord',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'method', 'title', 'problemContext', 'evidenceSummary',
+                           'fullAnalysis', 'recommendations', 'limitations', 'demoRecord',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBusinessAnalysisRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(analysisId) &&
+                         isValidBusinessAnalysisRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'evidenceSummary', 'fullAnalysis', 'recommendations',
+                           'limitations', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(analysisId);
+      }
+
+      // Subcollection: chatSessions
+      match /chatSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'persona', 'attachedDocNames',
+                           'messagesSummary', 'saved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'persona', 'attachedDocNames',
+                           'messagesSummary', 'saved', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidChatSession(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidChatSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'persona', 'attachedDocNames', 'messagesSummary',
+                           'saved', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // Subcollection: teamMembers
+      match /teamMembers/{memberId} {
+        allow get: if isOwner(userId) && isValidId(memberId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'roleTitle', 'department', 'accessLevel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'roleTitle', 'department', 'accessLevel',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTeamMember(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memberId) &&
+                         isValidTeamMember(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'roleTitle', 'department', 'accessLevel', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(memberId);
+      }
+
+      // Subcollection: activityLogs (append-only)
+      match /activityLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'action', 'module', 'details', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'action', 'module', 'details', 'createdAt'
+                         ]) &&
+                         isValidActivityLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

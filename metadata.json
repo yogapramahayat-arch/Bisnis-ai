@@ -1,0 +1,6 @@
+{
+  "name": "BizConsult AI",
+  "description": "Your Intelligent Business Partner for AI business consulting, financial intelligence, multi-document analysis, business simulation, and automated consulting reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
